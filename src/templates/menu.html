@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex items-center justify-between mb-8">
+    <div>
+        <h1 class="text-xl font-semibold text-white tracking-tight">Menu</h1>
+        <p class="text-zinc-500 text-sm mt-0.5">{{ menu|length }} items</p>
+    </div>
+</div>
+<div x-data="{ category: 'All' }">
+    <div class="flex flex-wrap gap-1.5 mb-6">
+        <button @click="category = 'All'" class="btn-outline text-[11px] px-3 py-1.5" :class="category === 'All' ? '!border-white !text-white' : ''">All</button>
+        {% for cat in categories %}
+        <button @click="category = '{{ cat }}'" class="btn-outline text-[11px] px-3 py-1.5" :class="category === '{{ cat }}' ? '!border-white !text-white' : ''">{{ cat }}</button>
+        {% endfor %}
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        {% for item in menu %}
+        <div x-show="category === 'All' || category === '{{ item.category }}'" x-transition.duration.150ms class="card p-4">
+            <div class="flex items-start justify-between mb-2">
+                <div>
+                    <h3 class="text-sm font-medium text-white">{{ item.name }}</h3>
+                    <span class="text-[11px] text-zinc-600">{{ item.category }}</span>
+                </div>
+                <span class="text-sm font-semibold text-white">${{ "%.2f"|format(item.price) }}</span>
+            </div>
+            {% if item.description %}
+            <p class="text-[11px] text-zinc-600 mb-3">{{ item.description }}</p>
+            {% endif %}
+            {% if item.allergens %}
+            <div class="flex flex-wrap gap-1 mb-3">
+                {% for a in item.allergens %}
+                <span class="badge badge-free">{{ a }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if item.is_combo %}
+            <div class="mt-2 pt-3 border-t border-[#1a1a1a]">
+                <span class="text-[11px] text-zinc-400 font-medium">{{ (item.discount * 100)|int }}% off</span>
+                <div class="mt-2 text-[11px] text-zinc-600 space-y-0.5">
+                    {% for i in item.items_inside %}
+                    <span class="block">{{ i.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

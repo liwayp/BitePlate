@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-1">
+        <div class="card p-6 sticky top-[72px]">
+            <h2 class="text-base font-semibold text-white mb-5">New Reservation</h2>
+            <form method="POST" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div>
+                    <label class="text-[11px] text-zinc-600 block mb-1.5">Customer Name</label>
+                    <input type="text" name="customer" required placeholder="John Doe" class="input-field w-full px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="text-[11px] text-zinc-600 block mb-1.5">Table</label>
+                    <select name="table_num" class="input-field w-full px-3 py-2 text-sm">
+                        {% for i in range(1, 9) %}
+                        <option value="{{ i }}">Table {{ i }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] text-zinc-600 block mb-1.5">Party Size</label>
+                    <input type="number" name="party_size" value="2" min="1" class="input-field w-full px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="text-[11px] text-zinc-600 block mb-1.5">Date & Time</label>
+                    <input type="datetime-local" name="time" required class="input-field w-full px-3 py-2 text-sm">
+                </div>
+                <button class="w-full py-2.5 rounded-xl btn-primary text-sm">Create Reservation</button>
+            </form>
+        </div>
+    </div>
+    <div class="lg:col-span-2">
+        <div class="mb-6">
+            <h1 class="text-xl font-semibold text-white tracking-tight">Reservations</h1>
+            <p class="text-zinc-500 text-sm mt-0.5">{{ reservations|length }} bookings</p>
+        </div>
+        <div class="card overflow-hidden">
+            {% if reservations %}
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-[#1a1a1a]">
+                        <th class="text-left py-3 px-4 text-zinc-600 font-medium text-xs uppercase tracking-wider">Customer</th>
+                        <th class="text-left py-3 px-4 text-zinc-600 font-medium text-xs uppercase tracking-wider">Table</th>
+                        <th class="text-left py-3 px-4 text-zinc-600 font-medium text-xs uppercase tracking-wider">Party</th>
+                        <th class="text-left py-3 px-4 text-zinc-600 font-medium text-xs uppercase tracking-wider">Date & Time</th>
+                        <th class="text-left py-3 px-4 text-zinc-600 font-medium text-xs uppercase tracking-wider">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in reservations %}
+                    <tr class="border-b border-[#111] hover:bg-[#111] transition">
+                        <td class="py-3 px-4 text-zinc-300">{{ r.customer_name }}</td>
+                        <td class="py-3 px-4 text-zinc-500">{{ r.table_number }}</td>
+                        <td class="py-3 px-4 text-zinc-500">{{ r.party_size }}</td>
+                        <td class="py-3 px-4 text-zinc-500 text-xs">{{ r.time.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="py-3 px-4">{% if r.notified %}<span class="badge badge-bill">Notified</span>{% else %}<span class="badge badge-free">Pending</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="text-center text-zinc-600 py-8 text-sm">No reservations yet</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

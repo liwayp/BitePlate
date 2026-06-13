@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+{% set role = staff.role.value %}
+<div class="flex items-center justify-between mb-8">
+    <div>
+        <h1 class="text-xl font-semibold text-white tracking-tight">{{ staff.name }}</h1>
+        <p class="text-zinc-500 text-sm mt-0.5">Tables overview</p>
+    </div>
+    <div class="flex space-x-4 text-[11px] text-zinc-600">
+        <span class="status-pill"><span class="status-dot status-dot-free"></span> Free</span>
+        <span class="status-pill"><span class="status-dot status-dot-reserved"></span> Reserved</span>
+        <span class="status-pill"><span class="status-dot status-dot-occupied"></span> Occupied</span>
+        <span class="status-pill"><span class="status-dot status-dot-bill"></span> Bill</span>
+    </div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+    {% for t in tables %}
+    <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-white">Table {{ t.number }}</span>
+            <span class="badge {% if t.status == 'Free' %}badge-free{% elif t.status == 'Occupied' %}badge-occupied{% elif t.status == 'Awaiting Bill' %}badge-bill{% else %}badge-reserved{% endif %}">{{ t.status }}</span>
+        </div>
+        <p class="text-xs text-zinc-600 mb-4">{{ t.capacity }} seats</p>
+        <div class="flex flex-wrap gap-1.5">
+            {% if (role == 'Waiter' or role == 'Manager') and (t.status == 'Free' or t.status == 'Reserved') %}
+            <a href="/tables/{{ t.number }}/seat" class="btn-outline text-[11px] px-3 py-1.5">Seat</a>
+            {% endif %}
+            {% if (role == 'Waiter' or role == 'Manager') and t.status == 'Occupied' %}
+            <a href="/order/{{ t.number }}" class="btn-outline text-[11px] px-3 py-1.5">Order</a>
+            <a href="/tables/{{ t.number }}/request_bill" class="btn-outline text-[11px] px-3 py-1.5">Bill</a>
+            {% endif %}
+            {% if (role == 'Cashier' or role == 'Manager') and t.status == 'Awaiting Bill' %}
+            <a href="/billing/{{ t.number }}" class="btn-outline text-[11px] px-3 py-1.5">View Bill</a>
+            <a href="/tables/{{ t.number }}/clear" class="btn-outline text-[11px] px-3 py-1.5">Clear</a>
+            {% endif %}
+            {% if role == 'Manager' and t.status == 'Cleared' %}
+            <a href="/tables/{{ t.number }}/reset" class="btn-outline text-[11px] px-3 py-1.5">Reset</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

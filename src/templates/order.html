@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-xl font-semibold text-white tracking-tight">Order &mdash; Table {{ table_num }}</h1>
+    <p class="text-zinc-500 text-sm mt-0.5">Select items and confirm</p>
+</div>
+<div x-data="orderApp({{ table_num }})" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2">
+        <div class="flex flex-wrap gap-1.5 mb-4">
+            <template x-for="cat in ['All', ...categories]" :key="cat">
+                <button @click="filter = cat" class="btn-outline text-[11px] px-3 py-1.5"
+                        :class="filter === cat ? '!border-white !text-white' : ''" x-text="cat"></button>
+            </template>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <template x-for="(item, idx) in menuItems" :key="idx">
+                <div x-show="filter === 'All' || filter === item.category" x-transition.duration.150ms
+                     class="card p-4 cursor-pointer"
+                     :class="selected.has(idx) ? 'card-selected' : ''" @click="toggleItem(idx)">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-medium text-sm text-white" x-text="item.name"></h3>
+                            <span class="text-[11px] text-zinc-600" x-text="item.category"></span>
+                        </div>
+                        <span class="text-sm font-semibold text-zinc-300" x-text="'$' + item.price.toFixed(2)"></span>
+                    </div>
+                    <div class="flex items-center mt-2" x-show="selected.has(idx)">
+                        <button class="text-xs w-7 h-7 rounded-lg bg-[#111] border border-[#222] text-zinc-400 hover:text-white" @click.stop="adjustQty(idx, -1)">&minus;</button>
+                        <span class="text-sm mx-3 font-medium text-white" x-text="qty[idx] || 1"></span>
+                        <button class="text-xs w-7 h-7 rounded-lg bg-[#111] border border-[#222] text-zinc-400 hover:text-white" @click.stop="adjustQty(idx, 1)">+</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+    <div class="lg:col-span-1">
+        <div class="card p-5 sticky top-[72px]">
+            <h3 class="text-sm font-semibold text-white mb-4">Order Summary</h3>
+            <div class="space-y-2 mb-4 max-h-60 overflow-y-auto">
+                <template x-for="(item, idx) in cart" :key="idx">
+                    <div class="flex justify-between text-sm py-1.5 border-b border-[#1a1a1a]">
+                        <span class="text-zinc-400" x-text="item.name + ' x' + item.qty"></span>
+                        <span class="text-zinc-300" x-text="'$' + (item.price * item.qty).toFixed(2)"></span>
+                    </div>
+                </template>
+                <p x-show="cart.length === 0" class="text-zinc-600 text-sm text-center py-4">No items selected</p>
+            </div>
+            <div class="mb-4">
+                <label class="text-[11px] text-zinc-600 block mb-2">Pricing Strategy</label>
+                <select x-model="strategy" class="input-field w-full px-3 py-2 text-sm">
+                    <option value="standard">Standard</option>
+                    <option value="happy_hour">Happy Hour (&minus;20%)</option>
+                    <option value="loyalty">Loyalty Card (&minus;10% + drink)</option>
+                </select>
+            </div>
+            <div class="flex justify-between items-center mb-4 pt-3 border-t border-[#1a1a1a]">
+                <span class="text-sm font-medium text-white">Total</span>
+                <span class="text-lg font-semibold text-white kpi-value" x-text="'$' + calculatedTotal.toFixed(2)"></span>
+            </div>
+            <button @click="submitOrder()" :disabled="cart.length === 0"
+                    class="w-full py-2.5 rounded-xl text-sm font-medium transition"
+                    :class="cart.length === 0 ? 'bg-[#111] text-zinc-600 cursor-not-allowed' : 'btn-primary'">
+                Confirm Order
+            </button>
+            <div x-show="confirmed" class="mt-4 p-3 rounded-xl bg-[#111] border border-white/10 text-zinc-300 text-sm">
+                Order <span x-text="confirmed"></span> confirmed
+            </div>
+            <template x-if="allergyAlerts.length > 0">
+                <div class="mt-4 p-3 rounded-xl bg-[#111] border border-red-500/20">
+                    <p class="text-red-400 text-sm font-medium mb-2">Allergy Alerts</p>
+                    <template x-for="(alert, i) in allergyAlerts" :key="i">
+                        <p class="text-red-300 text-xs">&bull; <span x-text="alert.item_name"></span> contains <span class="font-medium" x-text="alert.allergen"></span></p>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+<script>
+function orderApp(tableNum) {
+    return {
+        menuItems: {{ menu|tojson }},
+        categories: {{ categories|tojson }},
+        filter: 'All',
+        selected: new Set(),
+        qty: {},
+        strategy: 'standard',
+        confirmed: null,
+        allergyAlerts: [],
+        get cart() { return Array.from(this.selected).map(idx => ({ idx, name: this.menuItems[idx].name, price: this.menuItems[idx].price, qty: this.qty[idx] || 1 })); },
+        get calculatedTotal() { return this.cart.reduce((sum, item) => sum + item.price * item.qty, 0); },
+        toggleItem(idx) { if (this.selected.has(idx)) { this.selected.delete(idx); delete this.qty[idx]; } else { this.selected.add(idx); this.qty[idx] = 1; } },
+        adjustQty(idx, delta) { const cur = this.qty[idx] || 1; this.qty[idx] = Math.max(1, cur + delta); },
+        async submitOrder() {
+            if (this.cart.length === 0) return;
+            const btn = event.target;
+            showLoading(btn, 'Submitting...');
+            const items = this.cart.map(i => ({ idx: i.idx, qty: i.qty }));
+            try {
+                const resp = await fetch('/order/' + tableNum, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ items, strategy: this.strategy }) });
+                const data = await resp.json();
+                if (resp.ok) { this.confirmed = data.order_id; this.allergyAlerts = data.allergy_alerts || []; showToast('Order ' + data.order_id + ' confirmed! Total: $' + data.total.toFixed(2), 'success'); if (this.allergyAlerts.length > 0) showToast(this.allergyAlerts.length + ' allergy alert(s)', 'error'); this.selected = new Set(); this.qty = {}; }
+                else showToast('Failed: ' + (data.error || 'Unknown error'), 'error');
+            } catch (e) { showToast('Network error', 'error'); }
+            hideLoading(btn);
+        }
+    };
+}
+</script>
+{% endblock %}

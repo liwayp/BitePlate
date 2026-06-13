@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex items-center justify-between mb-8">
+    <div>
+        <h1 class="text-xl font-semibold text-white tracking-tight">Inventory</h1>
+        <p class="text-zinc-500 text-sm mt-0.5">{{ low_stock }} low stock &middot; {{ out_of_stock }} out of stock</p>
+    </div>
+    <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="btn-outline text-xs px-4 py-2">+ Add Item</button>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+    {% for item in items %}
+    <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-medium text-white">{{ item.name }}</span>
+            <span class="badge {% if item.status == 'In Stock' %}badge-free{% elif item.status == 'Low Stock' %}badge-occupied{% else %}badge-bill{% endif %}">{{ item.status }}</span>
+        </div>
+        <p class="text-2xl font-semibold text-white kpi-value mb-1">{{ item.quantity }} <span class="text-sm text-zinc-600 font-normal">{{ item.unit }}</span></p>
+        <div class="flex space-x-2 mt-4">
+            <button onclick="restockItem('{{ item.name }}')" class="flex-1 btn-outline text-[11px] py-1.5">+ Restock</button>
+            <button onclick="useItem('{{ item.name }}')" class="flex-1 btn-outline text-[11px] py-1.5">&minus; Use</button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div id="addModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-backdrop">
+    <div class="card p-6 max-w-md w-full mx-4">
+        <h3 class="text-base font-semibold text-white mb-5">Add Inventory Item</h3>
+        <form method="POST" action="/inventory/add" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div><label class="text-[11px] text-zinc-600 block mb-1.5">Name</label><input type="text" name="name" required class="input-field w-full px-3 py-2 text-sm"></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-[11px] text-zinc-600 block mb-1.5">Quantity</label><input type="number" name="quantity" value="0" min="0" class="input-field w-full px-3 py-2 text-sm"></div>
+                <div><label class="text-[11px] text-zinc-600 block mb-1.5">Unit</label><input type="text" name="unit" value="units" class="input-field w-full px-3 py-2 text-sm"></div>
+            </div>
+            <div><label class="text-[11px] text-zinc-600 block mb-1.5">Low Stock Threshold</label><input type="number" name="threshold" value="10" min="1" class="input-field w-full px-3 py-2 text-sm"></div>
+            <div class="flex space-x-3">
+                <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl btn-outline text-sm">Cancel</button>
+                <button class="flex-1 py-2.5 rounded-xl btn-primary text-sm">Add Item</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+async function restockItem(name) { const qty = prompt(`Restock ${name} — enter quantity:`, "10"); if (!qty || isNaN(qty)) return; const btn = event.target; showLoading(btn, 'Restocking...'); const resp = await fetch(`/inventory/restock/${name}`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ quantity: parseInt(qty) }) }); if (resp.ok) { showToast(`${name} restocked`, 'success'); setTimeout(() => location.reload(), 500); } else { showToast('Failed', 'error'); hideLoading(btn); } }
+async function useItem(name) { const qty = prompt(`Use ${name} — enter quantity:`, "1"); if (!qty || isNaN(qty)) return; const btn = event.target; showLoading(btn, 'Using...'); const resp = await fetch(`/inventory/use/${name}`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ quantity: parseInt(qty) }) }); if (resp.ok) { showToast(`${name} used`, 'info'); setTimeout(() => location.reload(), 500); } else { showToast('Not enough stock', 'error'); hideLoading(btn); } }
+</script>
+{% endblock %}

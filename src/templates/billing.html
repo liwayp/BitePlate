@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<div x-data="billingApp({{ table_num }})" class="max-w-xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-xl font-semibold text-white tracking-tight">Bill &mdash; Table {{ table_num }}</h1>
+        <p class="text-zinc-500 text-sm mt-0.5">Itemised receipt</p>
+    </div>
+    <div class="card p-6">
+        <template x-if="!bill">
+            <p class="text-zinc-600 text-sm text-center py-8">No bill found for this table.</p>
+        </template>
+        <template x-if="bill">
+            <div>
+                <div class="space-y-2 mb-6">
+                    <template x-for="item in bill.line_items" :key="item.name">
+                        <div class="flex justify-between text-sm py-2 border-b border-[#1a1a1a]">
+                            <span class="text-zinc-400" x-text="item.name + ' x' + item.qty"></span>
+                            <span class="text-zinc-300" x-text="'$' + item.total.toFixed(2)"></span>
+                        </div>
+                    </template>
+                </div>
+                <div class="space-y-2 text-sm pt-4 border-t border-[#1a1a1a]">
+                    <div class="flex justify-between text-zinc-500"><span>Subtotal</span><span x-text="'$' + bill.subtotal.toFixed(2)"></span></div>
+                    <div class="flex justify-between text-zinc-500"><span>Tax (8%)</span><span x-text="'$' + bill.tax.toFixed(2)"></span></div>
+                    <div class="flex justify-between text-zinc-500"><span>Tip</span><span x-text="'$' + bill.tip.toFixed(2)"></span></div>
+                    <div class="flex justify-between text-base font-semibold pt-2 border-t border-[#1a1a1a]"><span class="text-white">Total</span><span class="text-white" x-text="'$' + bill.total.toFixed(2)"></span></div>
+                </div>
+                <div class="mt-6 space-y-3" x-show="!bill.paid">
+                    <div class="flex items-center space-x-2">
+                        <input type="number" x-model="tipAmount" placeholder="Tip" class="input-field flex-1 px-3 py-2 text-sm">
+                        <button @click="addTip()" class="btn-outline text-xs px-4 py-2">Add Tip</button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="number" x-model="splitGuests" placeholder="Guests" min="1" class="input-field flex-1 px-3 py-2 text-sm">
+                        <button @click="splitBill()" class="btn-outline text-xs px-4 py-2">Split</button>
+                    </div>
+                    <template x-if="shares.length > 0">
+                        <div class="p-3 rounded-xl bg-[#111] border border-[#1a1a1a] text-zinc-400 text-sm">
+                            <p class="font-medium mb-1">Split <span x-text="splitGuests"></span> ways:</p>
+                            <template x-for="(share, i) in shares" :key="i">
+                                <p x-text="'Guest ' + (i+1) + ': $' + share.toFixed(2)"></p>
+                            </template>
+                        </div>
+                    </template>
+                    <form action="/billing/{{ table_num }}/pay" method="POST" onsubmit="event.preventDefault(); showConfirm('Mark this bill as paid?', () => this.submit());">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="w-full py-2.5 rounded-xl btn-primary text-sm">Mark as Paid</button>
+                    </form>
+                </div>
+                <div x-show="bill.paid" class="mt-6 p-4 rounded-xl bg-[#111] border border-white/10 text-center font-medium text-white text-sm">PAID</div>
+            </div>
+        </template>
+    </div>
+</div>
+<script>
+function billingApp(tableNum) {
+    return {
+        bill: null, tipAmount: 0, splitGuests: 2, shares: [],
+        async init() { const resp = await fetch('/api/bill/' + tableNum); this.bill = await resp.json(); },
+        async addTip() { const btn = event.target; showLoading(btn, 'Adding...'); const resp = await fetch('/billing/' + tableNum + '/tip', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ amount: parseFloat(this.tipAmount) || 0 }) }); this.bill = await resp.json(); this.tipAmount = 0; hideLoading(btn); showToast('Tip added', 'success'); },
+        async splitBill() { const btn = event.target; showLoading(btn, 'Splitting...'); const resp = await fetch('/billing/' + tableNum + '/split', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ guests: parseInt(this.splitGuests) || 2 }) }); const data = await resp.json(); this.shares = data.shares; hideLoading(btn); }
+    };
+}
+</script>
+{% endblock %}

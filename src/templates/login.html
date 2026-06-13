@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center">
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-semibold tracking-tight text-white">BitePlate</h1>
+            <p class="text-zinc-500 text-sm mt-2 tracking-wide uppercase">Smart Restaurant Management</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <form method="POST" action="/login">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="role_idx" value="1">
+                <button class="w-full card p-6 text-center group cursor-pointer">
+                    <div class="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center mx-auto mb-3 text-zinc-400 group-hover:text-white group-hover:border-white transition border border-[#1a1a1a]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12h6l3 8 6-16-6 8H3z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-zinc-300 group-hover:text-white">Waiter</span>
+                    <span class="text-[11px] text-zinc-600 block mt-1">Take orders</span>
+                </button>
+            </form>
+            <form method="POST" action="/login">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="role_idx" value="2">
+                <button class="w-full card p-6 text-center group cursor-pointer">
+                    <div class="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center mx-auto mb-3 text-zinc-400 group-hover:text-white group-hover:border-white transition border border-[#1a1a1a]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 4h18v16H3V4zm0 4h18M9 12h6"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-zinc-300 group-hover:text-white">Chef</span>
+                    <span class="text-[11px] text-zinc-600 block mt-1">Prepare food</span>
+                </button>
+            </form>
+            <form method="POST" action="/login">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="role_idx" value="3">
+                <button class="w-full card p-6 text-center group cursor-pointer">
+                    <div class="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center mx-auto mb-3 text-zinc-400 group-hover:text-white group-hover:border-white transition border border-[#1a1a1a]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 9V7a4 4 0 00-8 0v2M3 20V8h18v12H3z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-zinc-300 group-hover:text-white">Cashier</span>
+                    <span class="text-[11px] text-zinc-600 block mt-1">Process bills</span>
+                </button>
+            </form>
+            <form method="POST" action="/login">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="role_idx" value="4">
+                <button class="w-full card p-6 text-center group cursor-pointer">
+                    <div class="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center mx-auto mb-3 text-zinc-400 group-hover:text-white group-hover:border-white transition border border-[#1a1a1a]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m-9 4a9 9 0 1118 0 9 9 0 01-18 0z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-zinc-300 group-hover:text-white">Manager</span>
+                    <span class="text-[11px] text-zinc-600 block mt-1">Full access</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

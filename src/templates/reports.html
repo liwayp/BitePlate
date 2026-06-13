@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-xl font-semibold text-white tracking-tight">Export Reports</h1>
+        <p class="text-zinc-500 text-sm mt-0.5">Template Method Pattern</p>
+    </div>
+    <div class="card p-6 space-y-3">
+        <h3 class="text-sm font-semibold text-white mb-4">Choose Export Format</h3>
+        <a href="/reports/download/csv" class="block p-5 rounded-xl border border-[#1a1a1a] hover:border-white/30 transition">
+            <div class="flex items-center space-x-4">
+                <span class="text-zinc-500 font-mono text-sm">.csv</span>
+                <div>
+                    <h4 class="font-medium text-white text-sm">CSV Report</h4>
+                    <p class="text-xs text-zinc-600 mt-1">For Excel, Google Sheets or data analysis</p>
+                </div>
+            </div>
+        </a>
+        <a href="/reports/download/txt" class="block p-5 rounded-xl border border-[#1a1a1a] hover:border-white/30 transition">
+            <div class="flex items-center space-x-4">
+                <span class="text-zinc-500 font-mono text-sm">.txt</span>
+                <div>
+                    <h4 class="font-medium text-white text-sm">Text Report</h4>
+                    <p class="text-xs text-zinc-600 mt-1">Human-readable formatted report for quick review</p>
+                </div>
+            </div>
+        </a>
+        <div class="mt-4 p-4 rounded-xl bg-[#111] border border-[#1a1a1a]">
+            <h4 class="text-xs font-medium text-zinc-400 mb-2">Report includes</h4>
+            <ul class="text-[11px] text-zinc-600 space-y-1">
+                <li>&bull; Summary: total orders, revenue, average spend, top item</li>
+                <li>&bull; Full order history with timestamps</li>
+                <li>&bull; Top 10 most ordered items</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

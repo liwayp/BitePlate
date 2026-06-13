@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-xl font-semibold text-white tracking-tight">Billing Dashboard</h1>
+    <p class="text-zinc-500 text-sm mt-0.5">Unpaid bills and table status</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    {% for t in tables %}
+    <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-white">Table {{ t.number }}</span>
+            <span class="badge {% if t.status == 'Free' %}badge-free{% elif t.status == 'Awaiting Bill' %}badge-bill{% else %}badge-occupied{% endif %}">{{ t.status }}</span>
+        </div>
+        {% if t.status == 'Awaiting Bill' %}
+        {% set bill = bills_by_table.get(t.number) %}
+        {% if bill %}
+        <p class="text-xs text-zinc-600">{{ bill.line_items|length }} items</p>
+        <p class="text-xl font-semibold text-white mt-1">${{ "%.2f"|format(bill.total) }}</p>
+        {% endif %}
+        <div class="flex gap-2 mt-4">
+            <a href="/billing/{{ t.number }}" class="flex-1 text-center btn-outline text-[11px] py-1.5">View Bill</a>
+            <a href="/tables/{{ t.number }}/clear" class="flex-1 text-center btn-outline text-[11px] py-1.5">Clear</a>
+        </div>
+        {% elif t.status == 'Free' or t.status == 'Cleared' %}
+        <p class="text-xs text-zinc-700 py-4 text-center">No pending bill</p>
+        {% else %}
+        <p class="text-xs text-zinc-600 py-4 text-center">Customers dining</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% if no_bills %}
+<div class="card p-12 text-center mt-6">
+    <h2 class="text-base font-medium text-zinc-400 mb-2">All bills cleared</h2>
+    <p class="text-zinc-600 text-sm">No outstanding bills to process</p>
+</div>
+{% endif %}
+{% endblock %}

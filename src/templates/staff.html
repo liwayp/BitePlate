@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-1">
+        <div class="card p-6 sticky top-[72px]">
+            <h2 class="text-base font-semibold text-white mb-5">Add Staff Member</h2>
+            <form method="POST" action="/staff/add" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div>
+                    <label class="text-[11px] text-zinc-600 block mb-1.5">Name</label>
+                    <input type="text" name="name" required placeholder="John Smith" class="input-field w-full px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="text-[11px] text-zinc-600 block mb-1.5">Role</label>
+                    <select name="role" class="input-field w-full px-3 py-2 text-sm">
+                        <option value="waiter">Waiter</option>
+                        <option value="chef">Chef</option>
+                        <option value="cashier">Cashier</option>
+                        <option value="manager">Manager</option>
+                    </select>
+                </div>
+                <button class="w-full py-2.5 rounded-xl btn-primary text-sm">Add Staff</button>
+            </form>
+        </div>
+    </div>
+    <div class="lg:col-span-2">
+        <div class="mb-6">
+            <h1 class="text-xl font-semibold text-white tracking-tight">Staff Management</h1>
+            <p class="text-zinc-500 text-sm mt-0.5">Manage restaurant personnel</p>
+        </div>
+        {% set roles = [("waiters", "Waiters"), ("chefs", "Chefs"), ("cashiers", "Cashiers"), ("managers", "Managers")] %}
+        {% for role_key, role_name in roles %}
+        <div class="card p-5 mb-3">
+            <h3 class="text-sm font-semibold text-white mb-3">{{ role_name }} <span class="text-zinc-600 font-normal">({{ all_staff[role_key]|length }})</span></h3>
+            {% if all_staff[role_key] %}
+            <div class="space-y-1.5">
+                {% for s in all_staff[role_key] %}
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#111] border border-[#1a1a1a]">
+                    <div>
+                        <span class="text-sm text-zinc-300">{{ s.name }}</span>
+                        <span class="text-xs text-zinc-600 ml-2">{{ s.staff_id }}</span>
+                    </div>
+                    <form method="POST" action="/staff/remove/{{ role_key }}/{{ loop.index0 }}" onsubmit="event.preventDefault(); showConfirm('Remove {{ s.name }}?', () => this.submit());">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn-outline text-[11px] px-3 py-1.5 !border-red-500/20 !text-red-400 hover:!border-red-500/50">Remove</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-zinc-700 text-sm text-center py-4">No {{ role_name|lower }} yet</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

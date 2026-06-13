@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitePlate SRMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background: #000; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .sidebar-link { transition: all 0.15s ease; }
+        .sidebar-link:hover { background: #111; }
+        .sidebar-link.active { background: #111; border-left: 2px solid #fff; color: #fff; }
+        .card { background: #0a0a0a; border: 1px solid #1a1a1a; border-radius: 16px; transition: border-color 0.15s ease; }
+        .card:hover { border-color: #333; }
+        .card-selected { border-color: #fff; }
+        .btn-primary { background: #fff; color: #000; font-weight: 500; border-radius: 12px; transition: opacity 0.15s ease; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-outline { border: 1px solid #333; color: #a1a1aa; border-radius: 12px; transition: all 0.15s ease; }
+        .btn-outline:hover { border-color: #fff; color: #fff; }
+        .btn-ghost { color: #71717a; transition: color 0.15s ease; }
+        .btn-ghost:hover { color: #fff; }
+        .input-field { background: #0a0a0a; border: 1px solid #222; border-radius: 12px; color: #fff; transition: border-color 0.15s ease; }
+        .input-field:focus { border-color: rgba(255,255,255,0.3); outline: none; }
+        .badge { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+        .badge-free { background: #0a0a0a; border: 1px solid #333; color: #a1a1aa; }
+        .badge-occupied { background: #0a0a0a; border: 1px solid #444; color: #fff; }
+        .badge-reserved { background: #0a0a0a; border: 1px solid #333; color: #a1a1aa; }
+        .badge-bill { background: #0a0a0a; border: 1px solid #444; color: #fff; }
+        .status-pill { display: inline-flex; align-items: center; gap: 4px; }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .status-dot-free { background: #71717a; }
+        .status-dot-occupied { background: #fff; }
+        .status-dot-reserved { background: #a1a1aa; }
+        .status-dot-bill { background: #e5e5e5; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+        .toast-enter { animation: slideIn 0.3s ease; }
+        .toast-leave { animation: slideOut 0.3s ease; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+        .spinner { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .modal-backdrop { background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); }
+        .kpi-value { font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body class="min-h-screen text-gray-100 flex">
+
+    {% if staff %}
+    <aside class="w-[220px] min-h-screen bg-[#0a0a0a] border-r border-[#1a1a1a] flex flex-col fixed left-0 top-0 bottom-0 z-40">
+        <div class="h-14 flex items-center px-5 border-b border-[#1a1a1a]">
+            <span class="text-sm font-semibold tracking-wide text-white">BitePlate</span>
+            <span class="text-[10px] text-zinc-600 ml-2 tracking-widest">SRMS</span>
+        </div>
+        <nav class="flex-1 py-3 space-y-0.5 px-2">
+            {% set current = request.path %}
+            {% macro nav_link(href, label) %}
+            <a href="{{ href }}" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-[13px] {% if current == href or current.startswith(href + '/') and href != '/' %}active bg-[#111] border-l-2 border-white text-white{% else %}text-zinc-500 border-l-2 border-transparent{% endif %}">
+                <span>{{ label }}</span>
+            </a>
+            {% endmacro %}
+
+            {% if staff.role.value in ('Waiter', 'Manager') %}
+            {{ nav_link('/dashboard', 'Dashboard') }}
+            {{ nav_link('/menu', 'Menu') }}
+            {{ nav_link('/reservations', 'Reservations') }}
+            {% endif %}
+
+            {% if staff.role.value in ('Chef', 'Manager') %}
+            {{ nav_link('/kitchen', 'Kitchen') }}
+            {% endif %}
+
+            {% if staff.role.value in ('Cashier', 'Manager') %}
+            {{ nav_link('/billing-dashboard', 'Billing') }}
+            {% endif %}
+
+            {% if staff.role.value == 'Manager' %}
+            {{ nav_link('/analytics', 'Analytics') }}
+            {{ nav_link('/reports', 'Reports') }}
+            {{ nav_link('/staff', 'Staff') }}
+            {{ nav_link('/inventory', 'Inventory') }}
+            {% endif %}
+        </nav>
+        <div class="px-3 py-3 border-t border-[#1a1a1a]">
+            <div class="flex items-center space-x-2">
+                <div class="w-6 h-6 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 font-medium">{{ staff.name[:1] }}</div>
+                <span class="text-xs text-zinc-400 truncate">{{ staff.name }}</span>
+            </div>
+            <div class="text-[10px] text-zinc-600 mt-0.5 ml-8">{{ staff.role.value }}</div>
+        </div>
+    </aside>
+    {% endif %}
+
+    <div class="flex-1 {% if staff %}ml-[220px]{% endif %}">
+        {% if staff %}
+        <header class="h-14 bg-[#0a0a0a] border-b border-[#1a1a1a] flex items-center justify-between px-6 sticky top-0 z-30">
+            <span class="text-xs text-zinc-500 tracking-wide uppercase">{{ staff.role.value }}</span>
+            <a href="/logout" class="btn-ghost text-xs px-3 py-1.5 rounded-lg">Logout</a>
+        </header>
+        {% endif %}
+
+        <main class="px-6 py-6">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for category, message in messages %}
+                <div class="p-4 rounded-xl bg-[#0a0a0a] border {% if category == 'error' %}border-red-500/30 text-red-400{% elif category == 'success' %}border-white/10 text-white{% else %}border-white/5 text-zinc-400{% endif %} text-sm">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+    window.showToast = function(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const styles = {
+            success: 'border-white/20 bg-[#111] text-white',
+            error: 'border-red-500/30 bg-[#111] text-red-400',
+            info: 'border-white/10 bg-[#111] text-zinc-400'
+        };
+        toast.className = `toast-enter p-3.5 rounded-xl border ${styles[type]} shadow-lg min-w-[260px] text-sm`;
+        toast.innerHTML = `<span>${message}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.classList.remove('toast-enter');
+            toast.classList.add('toast-leave');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    };
+
+    window.showConfirm = function(message, onConfirm) {
+        const modal = document.createElement('div');
+        modal.className = 'modal-backdrop fixed inset-0 z-50 flex items-center justify-center';
+        modal.innerHTML = `
+            <div class="bg-[#0a0a0a] border border-[#1a1a1a] rounded-2xl p-6 max-w-sm mx-4">
+                <p class="text-zinc-300 text-sm mb-6">${message}</p>
+                <div class="flex space-x-3">
+                    <button class="flex-1 py-2.5 rounded-xl bg-[#111] text-zinc-400 text-sm hover:bg-[#1a1a1a] transition" onclick="this.closest('.modal-backdrop').remove()">Cancel</button>
+                    <button class="flex-1 py-2.5 rounded-xl bg-white text-black font-medium text-sm hover:opacity-90 transition" id="confirm-btn">Confirm</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('#confirm-btn').addEventListener('click', () => {
+            modal.remove();
+            onConfirm();
+        });
+    };
+
+    window.showLoading = function(btn, text = 'Loading...') {
+        btn.dataset.originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<svg class="spinner inline w-4 h-4 mr-2" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>${text}`;
+    };
+
+    window.hideLoading = function(btn) {
+        btn.disabled = false;
+        btn.innerHTML = btn.dataset.originalText;
+    };
+    </script>
+</body>
+</html>
